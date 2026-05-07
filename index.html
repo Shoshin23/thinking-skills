@@ -1,0 +1,1069 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Clearhead — skills for thinking</title>
+<meta name="description" content="A small library of Claude skills for quieter thinking — for spirals, decisions, and ideas that haven't picked a shape yet." />
+
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT@9..144,300..900,0..100&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" />
+
+<style>
+  :root {
+    --sky-top: #4a4a82;
+    --sky-mid: #8a7eb0;
+    --sky-low: #d9a895;
+    --sky-glow: #f4c79b;
+    --ink: #15152a;
+    --ink-soft: #2a2a3f;
+    --cream: #f4ede1;
+    --cream-deep: #ebe1cf;
+    --cream-line: rgba(21, 21, 42, 0.12);
+    --night: #14132a;
+    --night-soft: #1f1d3d;
+    --accent: #ffd89c;
+    --accent-warm: #ff9e6b;
+
+    --font-display: "Fraunces", "Times New Roman", serif;
+    --font-body: "Inter", system-ui, sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  }
+
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--cream);
+    color: var(--ink);
+    font-family: var(--font-body);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  body { overflow-x: hidden; }
+  a { color: inherit; text-decoration: none; }
+  button { font-family: inherit; cursor: pointer; }
+
+  /* film grain overlay */
+  body::before {
+    content: "";
+    position: fixed; inset: 0;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='140' height='140'><filter id='n'><feTurbulence baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0   0 0 0 0 0   0 0 0 0 0  0 0 0 0.45 0'/></filter><rect width='100%25' height='100%25' filter='url(%23n)' opacity='0.55'/></svg>");
+    opacity: 0.18;
+    pointer-events: none;
+    mix-blend-mode: overlay;
+    z-index: 9999;
+  }
+
+  /* ===========================================================
+     NAV
+     =========================================================== */
+  .ch-nav {
+    position: fixed;
+    top: 18px; left: 0; right: 0;
+    z-index: 100;
+    display: flex;
+    justify-content: center;
+    pointer-events: none;
+  }
+  .ch-nav-pill {
+    pointer-events: auto;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 8px 8px 18px;
+    border-radius: 100px;
+    background: rgba(255, 255, 255, 0.18);
+    backdrop-filter: blur(20px) saturate(1.2);
+    -webkit-backdrop-filter: blur(20px) saturate(1.2);
+    border: 1px solid rgba(255, 255, 255, 0.32);
+    box-shadow: 0 12px 40px -12px rgba(20, 19, 42, 0.35),
+                inset 0 1px 0 rgba(255, 255, 255, 0.45);
+  }
+  .ch-nav-logo {
+    display: grid;
+    place-items: center;
+    width: 38px; height: 38px;
+    border-radius: 100px;
+    background: rgba(255, 255, 255, 0.55);
+    margin-right: 6px;
+  }
+  .ch-nav-link {
+    padding: 8px 14px;
+    color: rgba(255, 255, 255, 0.95);
+    font-size: 14.5px;
+    font-weight: 500;
+    border-radius: 100px;
+    transition: background 0.2s;
+    letter-spacing: -0.005em;
+  }
+  .ch-nav-light .ch-nav-link { color: rgba(255, 255, 255, 0.95); }
+  .ch-nav-light .ch-nav-link:hover { background: rgba(255, 255, 255, 0.14); }
+  .ch-nav-light .ch-nav-meta { color: rgba(255, 255, 255, 0.85); }
+  .ch-nav-light .ch-nav-pill {
+    background: rgba(255, 255, 255, 0.18);
+    border-color: rgba(255, 255, 255, 0.32);
+  }
+  .ch-nav-light .ch-nav-logo { background: rgba(255, 255, 255, 0.55); }
+
+  .ch-nav-dark .ch-nav-link { color: var(--ink); }
+  .ch-nav-dark .ch-nav-link:hover { background: rgba(21, 21, 42, 0.08); }
+  .ch-nav-dark .ch-nav-meta { color: var(--ink-soft); }
+  .ch-nav-dark .ch-nav-pill {
+    background: rgba(255, 255, 255, 0.55);
+    border-color: rgba(21, 21, 42, 0.10);
+    box-shadow: 0 12px 40px -12px rgba(20, 19, 42, 0.18),
+                inset 0 1px 0 rgba(255, 255, 255, 0.7);
+  }
+  .ch-nav-dark .ch-nav-logo { background: rgba(21, 21, 42, 0.06); }
+  .ch-nav-pill, .ch-nav-link, .ch-nav-meta, .ch-nav-logo {
+    transition: background 0.3s, color 0.3s, border-color 0.3s;
+  }
+  .ch-nav-cta {
+    margin-left: 4px;
+    padding: 10px 16px 10px 18px;
+    background: var(--ink);
+    color: var(--cream);
+    border-radius: 100px;
+    font-size: 14.5px;
+    font-weight: 500;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    transition: transform 0.2s, background 0.2s;
+  }
+  .ch-nav-cta:hover { background: var(--ink-soft); transform: translateY(-1px); }
+  .ch-nav-cta .ch-arrow {
+    width: 22px; height: 22px;
+    display: grid; place-items: center;
+    background: rgba(255, 255, 255, 0.16);
+    border-radius: 100px;
+    font-size: 12px;
+  }
+  .ch-arrow { display: inline-block; transition: transform 0.2s; }
+  .ch-btn-primary:hover .ch-arrow,
+  .ch-card-link:hover .ch-arrow,
+  .ch-btn-ghost:hover .ch-arrow { transform: translateX(3px); }
+
+  .ch-nav-meta {
+    position: absolute;
+    top: 24px; right: 32px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: rgba(255, 255, 255, 0.85);
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    letter-spacing: 0.04em;
+    pointer-events: auto;
+  }
+  .ch-meta-dot {
+    width: 14px; height: 14px;
+    border: 1.5px solid currentColor;
+    border-radius: 100px;
+    position: relative;
+  }
+  .ch-meta-dot::after {
+    content: "";
+    position: absolute;
+    inset: 2px 2px auto auto;
+    width: 6px; height: 1.5px;
+    background: currentColor;
+  }
+  .ch-meta-loc { opacity: 0.7; }
+
+  /* ===========================================================
+     HERO
+     =========================================================== */
+  .ch-hero {
+    position: relative;
+    min-height: 100vh;
+    padding: 130px 6vw 0;
+    background:
+      linear-gradient(180deg,
+        var(--sky-top) 0%,
+        var(--sky-mid) 50%,
+        var(--sky-low) 80%,
+        var(--sky-glow) 100%);
+    overflow: hidden;
+  }
+  .ch-hero::before {
+    content: "";
+    position: absolute;
+    bottom: -30%;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 90%;
+    height: 70%;
+    background: radial-gradient(ellipse at 50% 100%,
+      rgba(255, 216, 156, 0.55) 0%,
+      rgba(255, 216, 156, 0) 60%);
+    pointer-events: none;
+  }
+  .ch-skyline {
+    position: absolute;
+    bottom: 0; left: 0;
+    width: 100%;
+    pointer-events: none;
+    opacity: 0.35;
+    mix-blend-mode: multiply;
+  }
+  .ch-skyline svg { width: 100%; height: auto; display: block; }
+
+  .ch-hero-grid {
+    position: relative;
+    z-index: 2;
+    max-width: 1400px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: minmax(280px, 1fr) 1.3fr;
+    gap: clamp(40px, 6vw, 90px);
+    align-items: center;
+    min-height: 60vh;
+  }
+
+  .ch-hero-art {
+    position: relative;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    align-self: center;
+  }
+  .ch-tarot { width: min(420px, 100%); perspective: 1200px; }
+  .ch-tarot-frame {
+    position: relative;
+    aspect-ratio: 3 / 4.6;
+    padding: 22px 22px 14px;
+    background: linear-gradient(180deg, rgba(255,255,255,0.18) 0%, rgba(255,255,255,0.08) 100%);
+    border: 1px solid rgba(255, 255, 255, 0.45);
+    border-radius: 12px;
+    backdrop-filter: blur(20px) saturate(1.2);
+    -webkit-backdrop-filter: blur(20px) saturate(1.2);
+    box-shadow:
+      0 30px 70px -20px rgba(20, 19, 42, 0.5),
+      inset 0 1px 0 rgba(255, 255, 255, 0.5),
+      inset 0 0 0 6px rgba(255, 255, 255, 0.06);
+    display: flex;
+    flex-direction: column;
+    transform: rotate(-1.5deg);
+    transition: transform 0.4s cubic-bezier(.2,.8,.2,1);
+  }
+  .ch-tarot-frame:hover { transform: rotate(0deg) translateY(-3px); }
+  .ch-tarot-corner {
+    position: absolute;
+    color: rgba(255,255,255,0.7);
+    font-size: 14px;
+    line-height: 1;
+  }
+  .ch-tc-tl { top: 8px; left: 10px; }
+  .ch-tc-tr { top: 8px; right: 10px; }
+  .ch-tc-bl { bottom: 8px; left: 10px; }
+  .ch-tc-br { bottom: 8px; right: 10px; }
+  .ch-tarot-art-wrap {
+    position: relative;
+    flex: 1;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background: #1a1a3a;
+    border-radius: 4px;
+    overflow: hidden;
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,0.18);
+  }
+  .ch-tarot-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    image-rendering: pixelated;
+    display: block;
+  }
+  .ch-tarot-caption {
+    text-align: center;
+    padding: 14px 4px 4px;
+    color: rgba(255,255,255,0.92);
+  }
+  .ch-tarot-roman {
+    display: block;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.2em;
+    opacity: 0.7;
+    margin-bottom: 4px;
+  }
+  .ch-tarot-name {
+    display: block;
+    font-family: var(--font-display);
+    font-weight: 400;
+    font-size: 22px;
+    letter-spacing: 0.04em;
+    font-variation-settings: "opsz" 144, "SOFT" 30;
+    text-shadow: 0 0 18px rgba(255,245,220,0.4);
+  }
+
+  .ch-eyebrow {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    letter-spacing: 0.08em;
+    color: rgba(255, 255, 255, 0.78);
+    margin: 0 0 24px;
+    text-transform: lowercase;
+  }
+  .ch-display {
+    font-family: var(--font-display);
+    font-weight: 400;
+    font-size: clamp(48px, 6.4vw, 88px);
+    line-height: 0.98;
+    letter-spacing: -0.025em;
+    color: #fff;
+    margin: 0 0 28px;
+    text-wrap: balance;
+    text-shadow:
+      0 0 24px rgba(255, 245, 220, 0.45),
+      0 1px 0 rgba(255, 255, 255, 0.55),
+      0 0 1px rgba(255, 255, 255, 0.9);
+    font-variation-settings: "opsz" 144, "SOFT" 80;
+  }
+  .ch-lede {
+    font-size: 18px;
+    line-height: 1.55;
+    color: rgba(255, 255, 255, 0.88);
+    max-width: 520px;
+    margin: 0 0 36px;
+  }
+  .ch-hero-actions { display: flex; gap: 14px; flex-wrap: wrap; }
+  .ch-btn-primary {
+    display: inline-flex; align-items: center; gap: 10px;
+    padding: 14px 22px;
+    background: var(--ink);
+    color: var(--cream);
+    border-radius: 100px;
+    font-weight: 500;
+    font-size: 15px;
+    transition: transform 0.2s, background 0.2s;
+  }
+  .ch-btn-primary:hover { transform: translateY(-1px); background: var(--ink-soft); }
+  .ch-btn-ghost {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 14px 22px;
+    background: rgba(255, 255, 255, 0.18);
+    color: #fff;
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    border-radius: 100px;
+    font-weight: 500;
+    font-size: 15px;
+    backdrop-filter: blur(10px);
+    transition: background 0.2s;
+  }
+  .ch-btn-ghost:hover { background: rgba(255, 255, 255, 0.28); }
+
+  .ch-hero-card-wrap {
+    position: relative;
+    z-index: 3;
+    max-width: 1400px;
+    margin: -40px auto 0;
+    display: flex;
+    justify-content: flex-end;
+    padding: 0 6vw 80px;
+  }
+  .ch-hero-card {
+    width: 100%;
+    max-width: 380px;
+    padding: 28px 30px 24px;
+    border-radius: 18px;
+    background: rgba(255, 255, 255, 0.18);
+    backdrop-filter: blur(24px) saturate(1.3);
+    -webkit-backdrop-filter: blur(24px) saturate(1.3);
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    color: #fff;
+    box-shadow: 0 20px 50px -20px rgba(20, 19, 42, 0.4);
+  }
+  .ch-hero-card-title {
+    font-family: var(--font-display);
+    font-weight: 400;
+    font-size: 24px;
+    line-height: 1.15;
+    letter-spacing: -0.015em;
+    margin: 0 0 14px;
+  }
+  .ch-hero-card-body {
+    font-size: 14.5px;
+    line-height: 1.5;
+    color: rgba(255, 255, 255, 0.86);
+    margin: 0 0 18px;
+  }
+  .ch-card-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+    font-weight: 500;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.45);
+    padding-bottom: 4px;
+  }
+
+  /* ===========================================================
+     MANIFESTO
+     =========================================================== */
+  .ch-manifesto {
+    background: var(--cream);
+    padding: 140px 6vw 120px;
+    position: relative;
+  }
+  .ch-manifesto::before {
+    content: "";
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 80px;
+    background: linear-gradient(180deg, var(--sky-glow) 0%, var(--cream) 100%);
+  }
+  .ch-manifesto-inner {
+    position: relative;
+    max-width: 920px;
+    margin: 0 auto;
+  }
+  .ch-manifesto-lede {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    letter-spacing: 0.05em;
+    color: var(--ink-soft);
+    opacity: 0.7;
+    margin: 0 0 28px;
+  }
+  .ch-manifesto-quote {
+    font-family: var(--font-display);
+    font-weight: 400;
+    font-size: clamp(36px, 4.8vw, 64px);
+    line-height: 1.05;
+    letter-spacing: -0.02em;
+    color: var(--ink);
+    margin: 0 0 36px;
+    text-wrap: balance;
+    font-variation-settings: "opsz" 144, "SOFT" 30;
+  }
+  .ch-manifesto-foot {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    color: var(--ink-soft);
+    opacity: 0.55;
+    margin: 0;
+  }
+
+  /* ===========================================================
+     DOWNLOADS
+     =========================================================== */
+  .ch-downloads {
+    padding: 100px 6vw 120px;
+    background: var(--cream);
+    border-top: 1px solid var(--cream-line);
+  }
+  .ch-downloads-head {
+    max-width: 1400px;
+    margin: 0 auto 60px;
+    display: flex;
+    justify-content: space-between;
+    align-items: end;
+    flex-wrap: wrap;
+    gap: 32px;
+  }
+  .ch-section-eyebrow {
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    letter-spacing: 0.06em;
+    color: var(--ink-soft);
+    opacity: 0.6;
+    margin: 0 0 18px;
+  }
+  .ch-section-title {
+    font-family: var(--font-display);
+    font-weight: 400;
+    font-size: clamp(36px, 4.4vw, 56px);
+    line-height: 1.02;
+    letter-spacing: -0.02em;
+    color: var(--ink);
+    margin: 0;
+    max-width: 720px;
+    text-wrap: balance;
+    font-variation-settings: "opsz" 144, "SOFT" 30;
+  }
+  .ch-zip-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 22px;
+    background: var(--ink);
+    color: var(--cream);
+    border: none;
+    border-radius: 100px;
+    font-size: 14.5px;
+    font-weight: 500;
+    transition: transform 0.2s, background 0.2s;
+    min-width: 240px;
+    justify-content: center;
+  }
+  .ch-zip-btn:hover:not(:disabled) { transform: translateY(-1px); background: var(--ink-soft); }
+  .ch-zip-btn[data-state="bundling"] { opacity: 0.7; }
+  .ch-zip-btn[data-state="done"] { background: #2d5a3d; }
+  .ch-spin {
+    width: 14px; height: 14px;
+    border: 2px solid rgba(255, 255, 255, 0.3);
+    border-top-color: #fff;
+    border-radius: 100px;
+    animation: spin 0.8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .ch-skill-grid {
+    max-width: 1400px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 1px;
+    background: var(--cream-line);
+    border: 1px solid var(--cream-line);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+  .ch-skill {
+    background: var(--cream);
+    padding: 32px 34px 28px;
+    display: flex;
+    flex-direction: column;
+    transition: background 0.25s;
+  }
+  .ch-skill:hover { background: var(--cream-deep); }
+  .ch-skill-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 22px;
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    color: var(--ink-soft);
+    opacity: 0.7;
+    letter-spacing: 0.04em;
+  }
+  .ch-skill-num { font-weight: 500; color: var(--ink); opacity: 0.9; }
+  .ch-skill-meta { display: inline-flex; gap: 10px; align-items: center; }
+  .ch-dot { width: 3px; height: 3px; border-radius: 100px; background: currentColor; opacity: 0.5; }
+
+  .ch-skill-name {
+    font-family: var(--font-display);
+    font-weight: 400;
+    font-size: 32px;
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+    margin: 0 0 12px;
+    color: var(--ink);
+    font-variation-settings: "opsz" 144, "SOFT" 30;
+  }
+  .ch-skill-blurb {
+    font-size: 15.5px;
+    line-height: 1.5;
+    color: var(--ink-soft);
+    margin: 0 0 18px;
+    max-width: 480px;
+  }
+  .ch-skill-when {
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--ink-soft);
+    opacity: 0.75;
+    margin: 0 0 24px;
+    font-style: italic;
+    font-family: var(--font-display);
+    font-variation-settings: "opsz" 14, "SOFT" 100;
+  }
+  .ch-skill-when-label {
+    font-style: normal;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    background: rgba(21, 21, 42, 0.06);
+    padding: 3px 8px;
+    border-radius: 100px;
+    margin-right: 8px;
+    opacity: 0.85;
+  }
+
+  .ch-skill-cmd {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 14px;
+    background: rgba(21, 21, 42, 0.06);
+    border-radius: 6px;
+    font-family: var(--font-mono);
+    font-size: 13px;
+    color: var(--ink);
+    margin-bottom: 14px;
+    cursor: pointer;
+    transition: background 0.2s;
+    user-select: none;
+    border: none;
+    width: 100%;
+    text-align: left;
+  }
+  .ch-skill-cmd:hover { background: rgba(21, 21, 42, 0.10); }
+  .ch-cmd-prompt { opacity: 0.4; }
+  .ch-cmd-text { flex: 1; }
+  .ch-cmd-copy {
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    opacity: 0.5;
+    transition: opacity 0.2s, color 0.2s;
+  }
+  .ch-skill-cmd:hover .ch-cmd-copy { opacity: 0.85; }
+  .ch-cmd-copy.is-copied { color: #2d5a3d; opacity: 1; }
+
+  .ch-skill-dl {
+    margin-top: auto;
+    align-self: flex-start;
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 11px 18px;
+    background: transparent;
+    color: var(--ink);
+    border: 1px solid var(--ink);
+    border-radius: 100px;
+    font-size: 14px;
+    font-weight: 500;
+    transition: all 0.2s;
+  }
+  .ch-skill-dl:hover { background: var(--ink); color: var(--cream); }
+  .ch-skill-dl.is-done { background: #2d5a3d; color: #fff; border-color: #2d5a3d; }
+
+  /* ===========================================================
+     HOW IT WORKS
+     =========================================================== */
+  .ch-how {
+    background: var(--night);
+    color: var(--cream);
+    padding: 120px 6vw;
+  }
+  .ch-how-head { max-width: 1400px; margin: 0 auto 80px; }
+  .ch-how-head .ch-section-eyebrow { color: rgba(244, 237, 225, 0.5); }
+  .ch-how-head .ch-section-title { color: var(--cream); }
+  .ch-how-grid {
+    max-width: 1400px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0;
+    border-top: 1px solid rgba(244, 237, 225, 0.16);
+  }
+  .ch-step {
+    padding: 48px 32px 32px;
+    border-right: 1px solid rgba(244, 237, 225, 0.16);
+  }
+  .ch-step:first-child { padding-left: 0; }
+  .ch-step:last-child { border-right: none; }
+  .ch-step-num {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    letter-spacing: 0.06em;
+    color: var(--accent);
+    opacity: 0.85;
+  }
+  .ch-step-title {
+    font-family: var(--font-display);
+    font-weight: 400;
+    font-size: 28px;
+    line-height: 1.1;
+    letter-spacing: -0.015em;
+    margin: 18px 0 14px;
+    color: var(--cream);
+  }
+  .ch-step-body {
+    font-size: 15px;
+    line-height: 1.55;
+    color: rgba(244, 237, 225, 0.72);
+    margin: 0;
+    max-width: 320px;
+  }
+
+  /* ===========================================================
+     FOOTER
+     =========================================================== */
+  .ch-footer {
+    background: var(--night);
+    color: rgba(244, 237, 225, 0.7);
+    padding: 50px 6vw 40px;
+    border-top: 1px solid rgba(244, 237, 225, 0.12);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 24px;
+    font-size: 13.5px;
+  }
+  .ch-footer-row { display: flex; gap: 22px; align-items: center; }
+  .ch-footer-row-end a { transition: color 0.2s; }
+  .ch-footer-row-end a:hover { color: var(--accent); }
+  .ch-footer-mark {
+    font-family: var(--font-display);
+    font-size: 18px;
+    color: var(--cream);
+    font-weight: 400;
+    letter-spacing: -0.01em;
+  }
+  .ch-footer-meta { opacity: 0.65; }
+
+  /* ===========================================================
+     RESPONSIVE
+     =========================================================== */
+  @media (max-width: 920px) {
+    .ch-hero { padding-top: 110px; }
+    .ch-hero-grid { grid-template-columns: 1fr; }
+    .ch-hero-art { padding-bottom: 0; min-height: 300px; }
+    .ch-skill-grid { grid-template-columns: 1fr; }
+    .ch-how-grid { grid-template-columns: 1fr; }
+    .ch-step { border-right: none; border-bottom: 1px solid rgba(244, 237, 225, 0.16); padding: 36px 0; }
+    .ch-step:last-child { border-bottom: none; }
+    .ch-nav-meta { display: none; }
+    .ch-nav-link { padding: 8px 10px; font-size: 13px; }
+    .ch-hero-card-wrap { margin-top: 20px; }
+    .ch-downloads-head { flex-direction: column; align-items: flex-start; }
+  }
+  @media (max-width: 560px) {
+    .ch-nav-pill { padding: 6px 6px 6px 12px; }
+    .ch-nav-link { display: none; }
+    .ch-nav-cta { padding: 9px 14px; font-size: 13px; }
+  }
+</style>
+</head>
+<body>
+
+<nav class="ch-nav ch-nav-light" id="nav">
+  <div class="ch-nav-pill">
+    <a href="#top" class="ch-nav-logo" aria-label="Clearhead home">
+      <svg viewBox="0 0 16 16" width="20" height="20" shape-rendering="crispEdges">
+        <rect x="6" y="3" width="4" height="1" fill="#1a1a2e"/>
+        <rect x="4" y="5" width="8" height="1" fill="#1a1a2e"/>
+        <rect x="3" y="6" width="10" height="4" fill="#1a1a2e"/>
+        <rect x="4" y="10" width="8" height="1" fill="#1a1a2e"/>
+        <rect x="6" y="11" width="4" height="1" fill="#1a1a2e"/>
+        <rect x="7" y="7" width="2" height="2" fill="#ffd89c"/>
+      </svg>
+    </a>
+    <a href="#skills" class="ch-nav-link">Skills</a>
+    <a href="#how" class="ch-nav-link">How it works</a>
+    <a href="#about" class="ch-nav-link">About</a>
+    <a href="#skills" class="ch-nav-cta">
+      Download all
+      <span class="ch-arrow">→</span>
+    </a>
+  </div>
+  <div class="ch-nav-meta">
+    <span class="ch-meta-dot"></span>
+    <span class="ch-meta-time" id="nav-time">—</span>
+    <span class="ch-meta-loc">Local</span>
+  </div>
+</nav>
+
+<section class="ch-hero" id="top">
+  <div class="ch-skyline" aria-hidden="true" id="skyline"></div>
+
+  <div class="ch-hero-grid">
+    <div class="ch-hero-art">
+      <div class="ch-tarot">
+        <div class="ch-tarot-frame">
+          <div class="ch-tarot-corner ch-tc-tl">✦</div>
+          <div class="ch-tarot-corner ch-tc-tr">✦</div>
+          <div class="ch-tarot-corner ch-tc-bl">✦</div>
+          <div class="ch-tarot-corner ch-tc-br">✦</div>
+          <div class="ch-tarot-art-wrap">
+            <img src="assets/thinker.png" alt="Pixel art of Rodin's Thinker against a dusk sky" class="ch-tarot-img" />
+          </div>
+          <div class="ch-tarot-caption">
+            <span class="ch-tarot-roman">— I —</span>
+            <span class="ch-tarot-name">The Thinker</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="ch-hero-text">
+      <p class="ch-eyebrow">A small library of Claude skills</p>
+      <h1 class="ch-display">A quieter way to think with Claude.</h1>
+      <p class="ch-lede">
+        Three skills for thinking out loud. One for spirals, one for
+        decisions, one for ideas that haven't picked a shape yet.
+      </p>
+      <div class="ch-hero-actions">
+        <a href="#skills" class="ch-btn-primary">
+          Get the skills <span class="ch-arrow">→</span>
+        </a>
+        <a href="#how" class="ch-btn-ghost">How it works</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="ch-hero-card-wrap">
+    <div class="ch-hero-card">
+      <h3 class="ch-hero-card-title">Thinking, slowed down on purpose.</h3>
+      <p class="ch-hero-card-body">
+        Clearhead is four small text files. Drop them into Claude and they
+        change how it walks you through a decision, an idea, or a loop you
+        can't get out of.
+      </p>
+      <a href="#skills" class="ch-card-link">
+        See the skills <span class="ch-arrow">→</span>
+      </a>
+    </div>
+  </div>
+</section>
+
+<section class="ch-manifesto" id="about">
+  <div class="ch-manifesto-inner">
+    <p class="ch-manifesto-lede">Most thinking tools want you to move faster.</p>
+    <h2 class="ch-manifesto-quote">
+      These do the opposite. They ask one question, wait, and ask the next.
+    </h2>
+    <p class="ch-manifesto-foot">
+      — written for the part of you that already knows but won't say it yet
+    </p>
+  </div>
+</section>
+
+<section class="ch-downloads" id="skills">
+  <div class="ch-downloads-head">
+    <div>
+      <p class="ch-section-eyebrow">/ The skills</p>
+      <h2 class="ch-section-title">Three files. One command for Claude Code.</h2>
+    </div>
+    <button class="ch-zip-btn" id="zip-btn" data-state="idle" title="Copy the Claude Code marketplace install command">
+      <span id="zip-label">Copy install command</span>
+      <span class="ch-arrow" id="zip-arrow">⌘</span>
+    </button>
+  </div>
+  <div class="ch-skill-grid" id="skill-grid"></div>
+</section>
+
+<section class="ch-how" id="how">
+  <div class="ch-how-head">
+    <p class="ch-section-eyebrow">/ How it works</p>
+    <h2 class="ch-section-title">Three steps. Then a slower kind of thinking.</h2>
+  </div>
+  <div class="ch-how-grid">
+    <div class="ch-step">
+      <span class="ch-step-num">01</span>
+      <h3 class="ch-step-title">Download a skill</h3>
+      <p class="ch-step-body">Each skill is a small text file. Grab one, or grab all four.</p>
+    </div>
+    <div class="ch-step">
+      <span class="ch-step-num">02</span>
+      <h3 class="ch-step-title">Drop it into Claude</h3>
+      <p class="ch-step-body">Add it to your skills folder, or paste the contents into a project's system prompt.</p>
+    </div>
+    <div class="ch-step">
+      <span class="ch-step-num">03</span>
+      <h3 class="ch-step-title">Ask Claude to use it</h3>
+      <p class="ch-step-body">Say what's on your mind. Claude will pick up the skill and walk you through it — one question at a time.</p>
+    </div>
+  </div>
+</section>
+
+<footer class="ch-footer">
+  <div class="ch-footer-row">
+    <span class="ch-footer-mark">Clearhead</span>
+    <span class="ch-footer-meta">A small library of skills for thinking — built for Claude.</span>
+  </div>
+  <div class="ch-footer-row ch-footer-row-end">
+    <span>© 2026</span>
+    <a href="#">Github</a>
+    <a href="#">Changelog</a>
+    <a href="#">Contact</a>
+  </div>
+</footer>
+
+<script>
+  const SKILLS = [
+    {
+      id: "stop-overthinking",
+      name: "Stop Overthinking",
+      blurb: "Break out of mental loops. Notice the spiral, name what's underneath, and decide what's actually true — without descending further into the loop with you.",
+      when: "When your mind is replaying the same scene for the fifth time.",
+      size: "3.0 KB",
+      version: "1.0.0",
+      file: "dist/stop-overthinking.skill",
+    },
+    {
+      id: "think-through-a-decision",
+      name: "Think Through a Decision",
+      blurb: "Pressure-test a real choice between real options. Surface what each path actually costs you, and the question you've been asking instead of the right one.",
+      when: "Stuck between two paths and the pros/cons list isn't helping.",
+      size: "3.1 KB",
+      version: "1.0.0",
+      file: "dist/think-through-a-decision.skill",
+    },
+    {
+      id: "think-through-an-idea",
+      name: "Think Through an Idea",
+      blurb: "Help a half-formed idea find its shape. One good question at a time — what it is, what it could be, and what's underneath it that you haven't said yet.",
+      when: "You have a thought worth keeping but it's still fuzzy.",
+      size: "3.0 KB",
+      version: "1.0.0",
+      file: "dist/think-through-an-idea.skill",
+    },
+  ];
+
+  // ---------------------------------------------------------------
+  // Skill cards
+  // ---------------------------------------------------------------
+  const escapeHtml = (s) => s.replace(/[&<>"']/g, (c) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+  }[c]));
+
+  const grid = document.getElementById("skill-grid");
+  grid.innerHTML = SKILLS.map((s, i) => `
+    <article class="ch-skill">
+      <header class="ch-skill-head">
+        <span class="ch-skill-num">${String(i + 1).padStart(2, "0")}</span>
+        <span class="ch-skill-meta">
+          <span>v${escapeHtml(s.version)}</span>
+          <span class="ch-dot"></span>
+          <span>${escapeHtml(s.size)}</span>
+        </span>
+      </header>
+      <h3 class="ch-skill-name">${escapeHtml(s.name)}</h3>
+      <p class="ch-skill-blurb">${escapeHtml(s.blurb)}</p>
+      <p class="ch-skill-when">
+        <span class="ch-skill-when-label">Use when</span> ${escapeHtml(s.when)}
+      </p>
+      <button class="ch-skill-cmd" data-cmd="/plugin install clearhead@thinking-skills" type="button">
+        <span class="ch-cmd-prompt">$</span>
+        <span class="ch-cmd-text">/plugin install clearhead@thinking-skills</span>
+        <span class="ch-cmd-copy">copy</span>
+      </button>
+      <a class="ch-skill-dl" href="${escapeHtml(s.file)}" download type="button">
+        <span class="ch-dl-label">Download .skill</span>
+        <span class="ch-arrow">↓</span>
+      </a>
+    </article>
+  `).join("");
+
+  // copy command -> clipboard with visual feedback
+  grid.addEventListener("click", (e) => {
+    const cmdBtn = e.target.closest(".ch-skill-cmd");
+    if (cmdBtn) {
+      const cmd = cmdBtn.dataset.cmd;
+      const copyEl = cmdBtn.querySelector(".ch-cmd-copy");
+      navigator.clipboard?.writeText(cmd);
+      copyEl.classList.add("is-copied");
+      copyEl.textContent = "copied";
+      setTimeout(() => {
+        copyEl.classList.remove("is-copied");
+        copyEl.textContent = "copy";
+      }, 1600);
+      return;
+    }
+    const dlBtn = e.target.closest(".ch-skill-dl");
+    if (dlBtn && !dlBtn.classList.contains("is-done")) {
+      dlBtn.classList.add("is-done");
+      dlBtn.innerHTML = '<span class="ch-dl-label">✓ downloaded</span>';
+      setTimeout(() => {
+        dlBtn.classList.remove("is-done");
+        dlBtn.innerHTML = '<span class="ch-dl-label">Download .skill</span><span class="ch-arrow">↓</span>';
+      }, 2000);
+    }
+  });
+
+  // ---------------------------------------------------------------
+  // Zip-all button
+  // ---------------------------------------------------------------
+  const zipBtn = document.getElementById("zip-btn");
+  const INSTALL_CMD = "/plugin marketplace add Shoshin23/thinking-skills && /plugin install clearhead@thinking-skills";
+  zipBtn.addEventListener("click", () => {
+    if (zipBtn.dataset.state === "done") return;
+    navigator.clipboard?.writeText(INSTALL_CMD);
+    zipBtn.dataset.state = "done";
+    zipBtn.innerHTML = '<span>✓ install command copied</span>';
+    setTimeout(() => {
+      zipBtn.dataset.state = "idle";
+      zipBtn.innerHTML = '<span>Copy install command</span><span class="ch-arrow">⌘</span>';
+    }, 2200);
+  });
+
+  // ---------------------------------------------------------------
+  // Nav: clock + theme based on section under the nav line
+  // ---------------------------------------------------------------
+  const timeEl = document.getElementById("nav-time");
+  const updateTime = () => {
+    timeEl.textContent = new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  };
+  updateTime();
+  setInterval(updateTime, 30000);
+
+  const nav = document.getElementById("nav");
+  const sections = [
+    { sel: "#top",    theme: "light" },
+    { sel: "#about",  theme: "dark"  },
+    { sel: "#skills", theme: "dark"  },
+    { sel: "#how",    theme: "light" },
+  ];
+  const onScroll = () => {
+    const navY = 50;
+    let current = "light";
+    for (const s of sections) {
+      const el = document.querySelector(s.sel);
+      if (!el) continue;
+      const r = el.getBoundingClientRect();
+      if (r.top <= navY && r.bottom > navY) { current = s.theme; break; }
+    }
+    nav.classList.toggle("ch-nav-light", current === "light");
+    nav.classList.toggle("ch-nav-dark", current === "dark");
+  };
+  onScroll();
+  window.addEventListener("scroll", onScroll, { passive: true });
+  window.addEventListener("resize", onScroll);
+
+  // ---------------------------------------------------------------
+  // Pixel skyline silhouette at the bottom of the hero
+  // ---------------------------------------------------------------
+  (function renderSkyline() {
+    const palette = {
+      0: "transparent",
+      1: "#2a2447",
+      2: "#3d3560",
+      3: "#544875",
+      4: "#ffd89c",
+      5: "#ffeacb",
+    };
+    const W = 80, H = 22;
+    const g = Array.from({ length: H }, () => Array(W).fill(0));
+    const buildings = [
+      [0,4,8,1],[4,3,6,1],[7,5,11,1],[12,2,7,1],[14,4,9,2],[18,3,13,2],
+      [21,5,10,2],[26,2,7,1],[28,4,15,3],[32,3,12,2],[35,5,17,3],[40,3,9,2],
+      [43,4,14,3],[47,2,8,2],[49,5,12,3],[54,3,18,3],[57,4,11,2],[61,3,9,2],
+      [64,5,13,3],[69,3,8,2],[72,4,11,2],[76,4,7,1],
+    ];
+    for (const [x, w, h, c] of buildings) {
+      for (let yy = H - h; yy < H; yy++) {
+        for (let xx = x; xx < x + w && xx < W; xx++) g[yy][xx] = c;
+      }
+      for (let yy = H - h + 2; yy < H - 1; yy += 2) {
+        for (let xx = x + 1; xx < x + w - 1; xx += 2) {
+          if (((xx * 7 + yy * 13) % 5) < 2) g[yy][xx] = 4;
+          if (((xx * 11 + yy * 5) % 7) === 0) g[yy][xx] = 5;
+        }
+      }
+    }
+    let rects = "";
+    for (let y = 0; y < H; y++) {
+      for (let x = 0; x < W; x++) {
+        const c = g[y][x];
+        if (c === 0) continue;
+        rects += `<rect x="${x}" y="${y}" width="1.02" height="1.02" fill="${palette[c]}"/>`;
+      }
+    }
+    document.getElementById("skyline").innerHTML =
+      `<svg viewBox="0 0 ${W} ${H}" shape-rendering="crispEdges" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none">${rects}</svg>`;
+  })();
+</script>
+
+</body>
+</html>

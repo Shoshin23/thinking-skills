@@ -1,0 +1,16 @@
+{
+  "name": "thinking-skills",
+  "owner": {
+    "name": "Karthik Kannan",
+    "url": "https://github.com/Shoshin23"
+  },
+  "plugins": [
+    {
+      "name": "clearhead",
+      "source": "./clearhead",
+      "description": "Three Claude skills for quieter thinking: one for spirals, one for decisions, one for ideas that haven't picked a shape yet.",
+      "version": "1.0.0",
+      "author": { "name": "Karthik Kannan" }
+    }
+  ]
+}
